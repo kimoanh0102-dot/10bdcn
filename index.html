@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mastery: Ba Đường Conic - Toán 10</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script>
+        window.MathJax = {
+            tex: { 
+                inlineMath: [['$', '$'], ['\\(', '\\)']], 
+                displayMath: [['$$', '$$']],
+                processEscapes: true
+            },
+            options: { enableMenu: false },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fffbeb; color: #334155; }
+        .math-render { opacity: 0; transition: opacity 0.5s ease; }
+        .math-render.ready { opacity: 1; }
+        .choice-btn:active { transform: scale(0.97); }
+        .explanation-box { 
+            border-left: 8px solid #f59e0b; 
+            background-color: #fffbeb;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.1);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-check { box-shadow: 0 10px 20px -5px rgba(245, 158, 11, 0.4); }
+        .item-row { transition: all 0.2s ease; }
+        .item-row:hover { background-color: #ffffff; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 md:p-6">
+    <div id="game-app" class="w-full max-w-5xl bg-white rounded-[2.5rem] shadow-[0_40px_80px_-20px_rgba(245,158,11,0.15)] border border-amber-50 flex flex-col">
+        
+        <!-- Header -->
+        <div class="bg-amber-500 p-8 text-white text-center relative overflow-hidden rounded-t-[2.5rem]">
+            <div class="absolute inset-0 bg-gradient-to-br from-amber-600 via-amber-500 to-orange-400 opacity-95"></div>
+            <div class="relative z-10">
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 italic uppercase">BA ĐƯỜNG CONIC</h1>
+                <p class="text-amber-50 text-sm font-medium opacity-90 uppercase tracking-[0.3em]">Elip - Hypebol - Parabol (Toán 10 KNTT)</p>
+            </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div id="progress-container" class="hidden h-3 bg-slate-100 relative">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-700 w-0"></div>
+        </div>
+
+        <!-- Content Area -->
+        <div id="main-content" class="p-6 md:p-12 flex-grow min-h-[600px] flex flex-col overflow-y-auto">
+            <div id="start-screen" class="text-center py-16 my-auto">
+                <div class="text-[10rem] mb-8 leading-none">🪐</div>
+                <h2 class="text-4xl font-black text-slate-800 mb-6 uppercase tracking-tighter">KIỂM TRA KIẾN THỨC</h2>
+                <p class="text-slate-500 mb-12 max-w-2xl mx-auto leading-relaxed text-xl">
+                    Ngân hàng 50 câu hỏi bám sát chuyên đề <b>Ba Đường Conic</b> (Elip, Hypebol, Parabol). <br>
+                    Lời giải siêu chi tiết chuẩn LaTeX. Thuật toán <b>Anti-Repetition</b> đảm bảo tỷ lệ lặp lại so với đề liền trước luôn là <b class="text-amber-500">0%</b>.
+                </p>
+                <button onclick="initGame()" class="bg-amber-500 hover:bg-amber-600 text-white px-24 py-6 rounded-[2rem] font-black text-2xl shadow-xl transition-all active:scale-95 transform hover:-translate-y-1">BẮT ĐẦU NGAY</button>
+            </div>
+        </div>
+
+        <!-- Footer Control -->
+        <div id="footer-actions" class="hidden p-8 bg-slate-50 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6 rounded-b-[2.5rem]">
+            <div id="status" class="text-lg font-black text-amber-600 uppercase tracking-[0.25em]">CÂU 1 / 15</div>
+            <div class="flex gap-4 w-full md:w-auto">
+                <button id="check-btn" onclick="processAnswer()" class="flex-1 md:flex-none bg-amber-500 hover:bg-amber-600 text-white px-16 py-4 rounded-2xl font-bold text-xl transition shadow-lg btn-check active:scale-95">Kiểm tra</button>
+                <button id="next-btn" onclick="renderNext()" class="hidden flex-1 md:flex-none bg-orange-500 hover:bg-orange-600 text-white px-16 py-4 rounded-2xl font-bold text-xl shadow-lg transition active:scale-95">Tiếp theo →</button>
+                <button id="result-btn" onclick="finishGame()" class="hidden flex-1 md:flex-none bg-red-500 hover:bg-red-600 text-white px-16 py-4 rounded-2xl font-bold text-xl shadow-lg transition active:scale-95">Kết quả</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MASTER_POOL = {
+            part1: [
+                { id: "conic_p1_1", question: "Trong các phương trình sau, phương trình nào là phương trình chính tắc của elip?", options: ["$4x^2 + 8y^2 = 32$", "$\\frac{x^2}{15} + \\frac{y^2}{20} = 1$", "$\\frac{x^2}{64} + \\frac{y^2}{16} = -1$", "$\\frac{x^2}{8} - \\frac{y^2}{4} = 1$"], correct: 0, explanation: "Phương trình chính tắc của elip có dạng $\\frac{x^2}{a^2} + \\frac{y^2}{b^2} = 1$ với $a > b > 0$. <br>Xét đáp án A: $4x^2 + 8y^2 = 32 \\Leftrightarrow \\frac{x^2}{8} + \\frac{y^2}{4} = 1$. Thỏa mãn điều kiện $a^2=8, b^2=4$ ($a>b>0$). <br>Đáp án B sai vì $a^2=15 < b^2=20$. Đáp án C sai vì vế phải bằng $-1$. Đáp án D là phương trình Hypebol." },
+                { id: "conic_p1_2", question: "Cho Elip $(E): \\frac{x^2}{16} + \\frac{y^2}{9} = 1$. Với $M$ là điểm bất kì nằm trên $(E)$, khẳng định nào sau đây đúng?", options: ["$4 \\le OM \\le 5$", "$OM \\ge 5$", "$OM \\le 3$", "$3 \\le OM \\le 4$"], correct: 3, explanation: "Từ phương trình $(E)$ ta có $a^2=16 \\Rightarrow a=4$ và $b^2=9 \\Rightarrow b=3$. <br>Khoảng cách từ tâm $O$ đến một điểm $M$ bất kỳ trên elip luôn thỏa mãn: Bán trục bé $\\le OM \\le$ Bán trục lớn. <br>Vậy $b \\le OM \\le a \\Rightarrow 3 \\le OM \\le 4$." },
+                { id: "conic_p1_3", question: "Cặp điểm nào là các tiêu điểm của elip $(E): \\frac{x^2}{5} + \\frac{y^2}{4} = 1$?", options: ["$F_{1,2} = (0; \\pm 1)$", "$F_{1,2} = (\\pm 1; 0)$", "$F_{1,2} = (\\pm 3; 0)$", "$F_{1,2} = (1; \\pm 2)$"], correct: 1, explanation: "Ta có $a^2=5$ và $b^2=4$. <br>Mối liên hệ tiêu cự: $c^2 = a^2 - b^2 = 5 - 4 = 1 \\Rightarrow c = 1$. <br>Tiêu điểm của elip nằm trên trục hoành: $F_1(-1; 0)$ và $F_2(1; 0)$, hay viết gọn là $(\\pm 1; 0)$." },
+                { id: "conic_p1_4", question: "Elip đi qua điểm $M(1; -\\frac{\\sqrt{3}}{2})$ và có tiêu cự bằng $2\\sqrt{3}$ thì có phương trình chính tắc là:", options: ["$\\frac{x^2}{4} + \\frac{y^2}{3} = 1$", "$\\frac{x^2}{4} + \\frac{y^2}{1} = 1$", "$\\frac{x^2}{3} + \\frac{y^2}{1} = 1$", "$\\frac{x^2}{4} + \\frac{y^2}{\\frac{1}{4}} = 1$"], correct: 1, explanation: "Tiêu cự $2c = 2\\sqrt{3} \\Rightarrow c = \\sqrt{3} \\Rightarrow c^2 = 3$. Ta có $a^2 - b^2 = 3 \\Rightarrow a^2 = b^2 + 3$. <br>Điểm $M \\in (E) \\Rightarrow \\frac{1}{a^2} + \\frac{3/4}{b^2} = 1 \\Leftrightarrow \\frac{1}{b^2+3} + \\frac{3}{4b^2} = 1$. <br>Quy đồng: $4b^2 + 3(b^2+3) = 4b^2(b^2+3) \\Leftrightarrow 4b^4 + 5b^2 - 9 = 0 \\Rightarrow b^2 = 1$ (do $b^2>0$). <br>Suy ra $a^2 = 1+3 = 4$. Vậy $(E): \\frac{x^2}{4} + \\frac{y^2}{1} = 1$." },
+                { id: "conic_p1_5", question: "Trong mặt phẳng $Oxy$, Elip có hai tiêu điểm $F_1(-2; 0)$, $F_2(2; 0)$ và tổng khoảng cách từ mỗi điểm trên elip đến hai tiêu điểm bằng 10 có phương trình là:", options: ["$\\frac{x^2}{25} + \\frac{y^2}{21} = 1$", "$\\frac{x^2}{21} + \\frac{y^2}{25} = -1$", "$\\frac{x^2}{21} + \\frac{y^2}{25} = 1$", "$\\frac{x^2}{25} + \\frac{y^2}{21} = -1$"], correct: 0, explanation: "Tiêu điểm $F_1(-2; 0) \\Rightarrow c = 2$. <br>Tổng khoảng cách $MF_1 + MF_2 = 2a = 10 \\Rightarrow a = 5$. <br>Ta có $b^2 = a^2 - c^2 = 5^2 - 2^2 = 25 - 4 = 21$. <br>Phương trình chính tắc: $\\frac{x^2}{25} + \\frac{y^2}{21} = 1$." },
+                { id: "conic_p1_6", question: "Đường Hypebol $\\frac{x^2}{20} - \\frac{y^2}{16} = 1$ có tiêu cự bằng:", options: ["4", "2", "12", "6"], correct: 2, explanation: "Từ phương trình ta có $a^2=20$ và $b^2=16$. <br>Đối với Hypebol, $c^2 = a^2 + b^2 = 20 + 16 = 36 \\Rightarrow c = 6$. <br>Tiêu cự của Hypebol là $2c = 2 \\cdot 6 = 12$." },
+                { id: "conic_p1_7", question: "Đường Hypebol $\\frac{x^2}{16} - \\frac{y^2}{9} = 1$ có một tiêu điểm là điểm nào dưới đây?", options: ["$(-5; 0)$", "$(0; \\sqrt{7})$", "$(\\sqrt{7}; 0)$", "$(0; 5)$"], correct: 0, explanation: "Ta có $a^2=16$ và $b^2=9$. <br>Suy ra $c^2 = a^2 + b^2 = 16 + 9 = 25 \\Rightarrow c = 5$. <br>Tiêu điểm của Hypebol nằm trên trục hoành là $F_1(-5; 0)$ và $F_2(5; 0)$." },
+                { id: "conic_p1_8", question: "Trong mặt phẳng $Oxy$, viết phương trình chính tắc của hypebol $(H)$ có một tiêu điểm $F_1(-\\sqrt{10}; 0)$ và đi qua điểm $A(4; -\\sqrt{2})$.", options: ["$\\frac{x^2}{12} - \\frac{y^2}{6} = 1$", "$\\frac{x^2}{8} - \\frac{y^2}{4} = 1$", "$\\frac{x^2}{8} - \\frac{y^2}{2} = 1$", "$\\frac{x^2}{12} - \\frac{y^2}{2} = 1$"], correct: 2, explanation: "Tiêu điểm $c = \\sqrt{10} \\Rightarrow c^2 = 10 \\Rightarrow a^2 + b^2 = 10 \\Rightarrow b^2 = 10 - a^2$. <br>$A \\in (H) \\Rightarrow \\frac{16}{a^2} - \\frac{2}{b^2} = 1 \\Leftrightarrow \\frac{16}{a^2} - \\frac{2}{10-a^2} = 1$. <br>Quy đồng: $16(10-a^2) - 2a^2 = a^2(10-a^2) \\Leftrightarrow a^4 - 28a^2 + 160 = 0 \\Rightarrow a^2=20$ (loại vì $a^2 < c^2=10$) hoặc $a^2=8$ (nhận). <br>Khi $a^2=8 \\Rightarrow b^2 = 10-8=2$. Vậy $(H): \\frac{x^2}{8} - \\frac{y^2}{2} = 1$." },
+                { id: "conic_p1_9", question: "Cho điểm $M$ nằm trên Hypebol $(H): \\frac{x^2}{16} - \\frac{y^2}{20} = 1$. Nếu điểm $M$ có hoành độ bằng 12 thì khoảng cách từ $M$ đến các tiêu điểm là bao nhiêu?", options: ["8", "10; 6", "$4 \\pm \\sqrt{7}$", "14; 22"], correct: 3, explanation: "Ta có $a^2=16 \\Rightarrow a=4$ và $b^2=20$. $c^2 = a^2+b^2 = 36 \\Rightarrow c=6$. <br>Công thức bán kính qua tiêu của Hypebol tại hoành độ $x_M$: $MF_1 = |a + \\frac{c}{a}x_M|$ và $MF_2 = |a - \\frac{c}{a}x_M|$. <br>Tại $x_M = 12$: $MF_1 = |4 + \\frac{6}{4}(12)| = |4 + 18| = 22$. <br>$MF_2 = |4 - \\frac{6}{4}(12)| = |4 - 18| = 14$. <br>Vậy các khoảng cách là 14 và 22." },
+                { id: "conic_p1_10", question: "Cho parabol $(P)$ có phương trình $y^2 = 4x$. Tọa độ tiêu điểm của parabol $(P)$ là:", options: ["$F(-1; 0)$", "$F(1; 0)$", "$F(0; 1)$", "$F(0; -1)$"], correct: 1, explanation: "Phương trình Parabol có dạng $y^2 = 2px$. <br>Ta có $2p = 4 \\Rightarrow p = 2$. <br>Tọa độ tiêu điểm $F(\\frac{p}{2}; 0) = F(\\frac{2}{2}; 0) = F(1; 0)$." },
+                { id: "conic_p1_11", question: "Viết phương trình chính tắc của Parabol đi qua điểm $A(1; 2)$.", options: ["$y^2 = 4x$", "$y^2 = 2x$", "$y = 2x^2$", "$y = x^2 + 2x - 1$"], correct: 0, explanation: "Phương trình chính tắc của parabol có dạng $(P): y^2 = 2px$. <br>Vì $(P)$ đi qua $A(1; 2)$, thay $x=1, y=2$ vào phương trình: <br>$2^2 = 2p \\cdot 1 \\Leftrightarrow 4 = 2p$. <br>Vậy phương trình là $y^2 = 4x$." },
+                { id: "conic_p1_12", question: "Viết phương trình chính tắc của Parabol biết đường chuẩn có phương trình $x + 1 = 0$.", options: ["$y^2 = 2x$", "$y^2 = 4x$", "$y = 4x^2$", "$y^2 = 8x$"], correct: 1, explanation: "Phương trình đường chuẩn của parabol $y^2 = 2px$ là $x = -\\frac{p}{2}$. <br>Theo đề bài đường chuẩn là $x = -1$, suy ra $-\\frac{p}{2} = -1 \\Rightarrow p = 2$. <br>Vậy phương trình chính tắc là $y^2 = 2(2)x = 4x$." },
+                { id: "conic_p1_13", question: "Xác định tiêu cự của Elip có phương trình $\\frac{x^2}{100} + \\frac{y^2}{36} = 1$.", options: ["16", "8", "64", "10"], correct: 0, explanation: "Ta có $a^2=100$ và $b^2=36$. <br>$c^2 = a^2 - b^2 = 100 - 36 = 64 \\Rightarrow c = 8$. <br>Tiêu cự bằng $2c = 2 \\cdot 8 = 16$." },
+                { id: "conic_p1_14", question: "Đường chuẩn của parabol $y^2 = 12x$ có phương trình là:", options: ["$x = -3$", "$x = 3$", "$y = -3$", "$y = 3$"], correct: 0, explanation: "Phương trình parabol có dạng $y^2 = 2px = 12x \\Rightarrow 2p = 12 \\Rightarrow p = 6$. <br>Phương trình đường chuẩn $\\Delta: x = -\\frac{p}{2} = -\\frac{6}{2} = -3$." },
+                { id: "conic_p1_15", question: "Trục lớn của Elip $\\frac{x^2}{25} + \\frac{y^2}{9} = 1$ có độ dài bằng:", options: ["10", "5", "6", "16"], correct: 0, explanation: "Từ phương trình ta có $a^2 = 25 \\Rightarrow a = 5$. <br>Độ dài trục lớn là $2a = 2 \\cdot 5 = 10$." },
+                { id: "conic_p1_16", question: "Trục ảo của Hypebol $\\frac{x^2}{16} - \\frac{y^2}{4} = 1$ có độ dài bằng:", options: ["2", "4", "8", "12"], correct: 1, explanation: "Từ phương trình ta có $b^2 = 4 \\Rightarrow b = 2$. <br>Độ dài trục ảo của Hypebol là $2b = 2 \\cdot 2 = 4$." },
+                { id: "conic_p1_17", question: "Tâm sai $e$ của Elip $\\frac{x^2}{25} + \\frac{y^2}{16} = 1$ là:", options: ["$\\frac{4}{5}$", "$\\frac{3}{5}$", "$\\frac{5}{3}$", "$\\frac{9}{25}$"], correct: 1, explanation: "Ta có $a^2=25 \\Rightarrow a=5$. $b^2=16$. <br>$c^2 = a^2 - b^2 = 25 - 16 = 9 \\Rightarrow c=3$. <br>Tâm sai $e = \\frac{c}{a} = \\frac{3}{5}$." },
+                { id: "conic_p1_18", question: "Tọa độ các đỉnh nằm trên trục thực của Hypebol $\\frac{x^2}{9} - \\frac{y^2}{16} = 1$ là:", options: ["$(0; \\pm 3)$", "$(\\pm 4; 0)$", "$(\\pm 3; 0)$", "$(0; \\pm 4)$"], correct: 2, explanation: "Trục thực của Hypebol nằm trên trục hoành $Ox$. <br>Ta có $a^2=9 \\Rightarrow a=3$. <br>Các đỉnh trên trục thực là $A_1(-3; 0)$ và $A_2(3; 0)$, viết gọn là $(\\pm 3; 0)$." },
+                { id: "conic_p1_19", question: "Khoảng cách từ tiêu điểm của parabol $y^2 = 8x$ đến đường chuẩn của nó bằng:", options: ["4", "2", "8", "16"], correct: 0, explanation: "Khoảng cách từ tiêu điểm đến đường chuẩn của parabol $y^2 = 2px$ chính bằng tham số tiêu $p$. <br>Ta có $2p = 8 \\Rightarrow p = 4$." },
+                { id: "conic_p1_20", question: "Hypebol đi qua điểm $M(5; 4)$ và có tiêu cự bằng $2\\sqrt{41}$ có phương trình chính tắc là:", options: ["$\\frac{x^2}{9} - \\frac{y^2}{16} = 1$", "$\\frac{x^2}{16} - \\frac{y^2}{25} = 1$", "$\\frac{x^2}{25} - \\frac{y^2}{16} = 1$", "$\\frac{x^2}{9} - \\frac{y^2}{32} = 1$"], correct: 3, explanation: "Tiêu cự $2c = 2\\sqrt{41} \\Rightarrow c^2 = 41 \\Rightarrow a^2 + b^2 = 41 \\Rightarrow b^2 = 41 - a^2$. <br>Điểm $M(5; 4) \\in (H) \\Rightarrow \\frac{25}{a^2} - \\frac{16}{41-a^2} = 1$. <br>Quy đồng: $25(41-a^2) - 16a^2 = a^2(41-a^2) \\Leftrightarrow a^4 - 82a^2 + 1025 = 0 \\Rightarrow a^2=9$ (do $a^2 < c^2 = 41$). <br>Vậy $a^2=9 \\Rightarrow b^2 = 41-9 = 32$. $(H): \\frac{x^2}{9} - \\frac{y^2}{32} = 1$." },
+                { id: "conic_p1_21", question: "Trong các điểm sau, điểm nào là đỉnh của Elip $\\frac{x^2}{16} + \\frac{y^2}{25} = 1$?", options: ["$(4; 0)$", "$(16; 0)$", "$(0; 4)$", "$(5; 0)$"], correct: 0, explanation: "Từ phương trình Elip ta có $a^2=16 \\Rightarrow a=4$ và $b^2=25 \\Rightarrow b=5$. (Đỉnh trên trục lớn nằm trên trục tung, đỉnh trên trục bé nằm trên trục hoành). <br>Các đỉnh của elip là $(\\pm 4; 0)$ và $(0; \\pm 5)$. <br>Trong các đáp án, $(4; 0)$ là một đỉnh của Elip." },
+                { id: "conic_p1_22", question: "Đường cong nào sau đây là tập hợp các điểm cách đều một điểm cố định và một đường thẳng cố định?", options: ["Elip", "Hypebol", "Đường tròn", "Parabol"], correct: 3, explanation: "Theo định nghĩa, Parabol là tập hợp các điểm cách đều một điểm cố định (tiêu điểm) và một đường thẳng cố định không đi qua điểm đó (đường chuẩn)." },
+                { id: "conic_p1_23", question: "Elip có tổng độ dài hai trục bằng 14 và tiêu cự bằng $2\\sqrt{7}$ có phương trình chính tắc là:", options: ["$\\frac{x^2}{16} + \\frac{y^2}{9} = 1$", "$\\frac{x^2}{25} + \\frac{y^2}{16} = 1$", "$\\frac{x^2}{16} + \\frac{y^2}{4} = 1$", "$\\frac{x^2}{25} + \\frac{y^2}{4} = 1$"], correct: 0, explanation: "Tổng hai trục $2a + 2b = 14 \\Rightarrow a + b = 7$. <br>Tiêu cự $2c = 2\\sqrt{7} \\Rightarrow c^2 = 7$. <br>Mặt khác, $a^2 - b^2 = 7 \\Leftrightarrow (a-b)(a+b) = 7 \\Rightarrow 7(a-b) = 7 \\Rightarrow a-b = 1$. <br>Từ hệ $a+b=7$ và $a-b=1$, ta có $a=4, b=3 \\Rightarrow a^2=16, b^2=9$. <br>Phương trình: $\\frac{x^2}{16} + \\frac{y^2}{9} = 1$." },
+                { id: "conic_p1_24", question: "Tìm tham số $p$ của parabol $y^2 = 5x$.", options: ["$p = 5$", "$p = \\frac{5}{2}$", "$p = 10$", "$p = \\sqrt{5}$"], correct: 1, explanation: "Phương trình có dạng $y^2 = 2px$. <br>Đồng nhất hệ số ta có $2p = 5 \\Rightarrow p = \\frac{5}{2}$." },
+                { id: "conic_p1_25", question: "Phương trình nào biểu diễn một Hypebol?", options: ["$x^2 - y^2 = 0$", "$\\frac{x^2}{4} + \\frac{y^2}{9} = 1$", "$y^2 = 3x$", "$3x^2 - 2y^2 = 6$"], correct: 3, explanation: "Chia cả hai vế của phương trình $3x^2 - 2y^2 = 6$ cho $6$ ta được: <br>$\\frac{3x^2}{6} - \\frac{2y^2}{6} = 1 \\Leftrightarrow \\frac{x^2}{2} - \\frac{y^2}{3} = 1$. Đây là phương trình chính tắc của Hypebol." },
+                { id: "conic_p1_26", question: "Một elip có trục lớn bằng 12 và trục bé bằng 8. Khoảng cách giữa hai tiêu điểm (tiêu cự) là:", options: ["$4\\sqrt{5}$", "$2\\sqrt{5}$", "$20$", "$5$"], correct: 0, explanation: "Trục lớn $2a = 12 \\Rightarrow a = 6$. Trục bé $2b = 8 \\Rightarrow b = 4$. <br>$c^2 = a^2 - b^2 = 36 - 16 = 20 \\Rightarrow c = \\sqrt{20} = 2\\sqrt{5}$. <br>Tiêu cự $2c = 4\\sqrt{5}$." },
+                { id: "conic_p1_27", question: "Cho elip $(E)$ đi qua điểm $A(0; 2)$ và có tiêu cự bằng $2\\sqrt{5}$. Điểm nào sau đây là tiêu điểm của $(E)$?", options: ["$(\\pm 2; 0)$", "$(0; \\pm \\sqrt{5})$", "$(\\pm \\sqrt{5}; 0)$", "$(\\pm 3; 0)$"], correct: 2, explanation: "Điểm $A(0; 2)$ nằm trên trục tung, do đó đây là đỉnh trên trục bé $\\Rightarrow b = 2$. <br>Tiêu cự $2c = 2\\sqrt{5} \\Rightarrow c = \\sqrt{5}$. <br>Tiêu điểm của elip nằm trên trục hoành là $(\\pm c; 0) = (\\pm \\sqrt{5}; 0)$." },
+                { id: "conic_p1_28", question: "Hypebol có độ dài trục thực bằng 6 và độ dài trục ảo bằng 8 có phương trình là:", options: ["$\\frac{x^2}{36} - \\frac{y^2}{64} = 1$", "$\\frac{x^2}{9} - \\frac{y^2}{16} = 1$", "$\\frac{x^2}{16} - \\frac{y^2}{9} = 1$", "$\\frac{x^2}{6} - \\frac{y^2}{8} = 1$"], correct: 1, explanation: "Trục thực $2a = 6 \\Rightarrow a = 3 \\Rightarrow a^2 = 9$. <br>Trục ảo $2b = 8 \\Rightarrow b = 4 \\Rightarrow b^2 = 16$. <br>Phương trình Hypebol: $\\frac{x^2}{9} - \\frac{y^2}{16} = 1$." },
+                { id: "conic_p1_29", question: "Điểm $M$ thuộc parabol $y^2 = 2x$ và có hoành độ $x=8$. Tính khoảng cách từ $M$ đến tiêu điểm của parabol.", options: ["$8.5$", "$8$", "$4$", "$16$"], correct: 0, explanation: "Parabol có $2p = 2 \\Rightarrow p = 1$. <br>Tiêu điểm $F(\\frac{p}{2}; 0) = F(0.5; 0)$. <br>Khoảng cách từ $M$ đến tiêu điểm $F$ chính bằng khoảng cách từ $M$ đến đường chuẩn $\\Delta: x = -\\frac{p}{2} = -0.5$. <br>$MF = d(M, \\Delta) = x_M + \\frac{p}{2} = 8 + 0.5 = 8.5$." },
+                { id: "conic_p1_30", question: "Phương trình nào sau đây là phương trình của một parabol?", options: ["$y^2 = -4x$", "$x^2 + y^2 = 4$", "$\\frac{x^2}{4} + \\frac{y^2}{4} = 1$", "$x^2 - y^2 = 1$"], correct: 0, explanation: "Phương trình $y^2 = -4x$ mô tả một Parabol có bề lõm quay về phía âm của trục hoành. Các đáp án còn lại là phương trình Đường tròn (B, C) và Hypebol (D)." }
+            ],
+            part2: [
+                { id: "conic_p2_1", question: "Cho elip $(E): \\frac{x^2}{16} + \\frac{y^2}{9} = 1$. Khẳng định đúng / sai:", items: [
+                    { text: "Điểm $A(4; 0)$ thuộc elip $(E)$.", isTrue: true },
+                    { text: "Elip $(E)$ có tiêu điểm $F_1(-2\\sqrt{7}; 0)$, $F_2(2\\sqrt{7}; 0)$.", isTrue: false },
+                    { text: "Tiêu cự elip $(E)$ bằng $\\sqrt{7}$.", isTrue: false },
+                    { text: "Cho $M \\in (E)$ thỏa mãn $MF_1 + 2MF_2 = 11$. Khi đó $2MF_1 + MF_2 = 13$.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. Thay $x=4, y=0$ vào phương trình: $\\frac{16}{16} + 0 = 1$ (thỏa mãn).<br>b) Sai. Ta có $c^2 = a^2 - b^2 = 16 - 9 = 7 \\Rightarrow c = \\sqrt{7}$. Các tiêu điểm là $(\\pm \\sqrt{7}; 0)$.<br>c) Sai. Tiêu cự bằng $2c = 2\\sqrt{7}$ chứ không phải $\\sqrt{7}$.<br>d) Đúng. Theo định nghĩa, tổng $MF_1 + MF_2 = 2a = 8$. Ta có hệ phương trình: $\\begin{cases} MF_1 + MF_2 = 8 \\\\ MF_1 + 2MF_2 = 11 \\end{cases} \\Rightarrow MF_2 = 3, MF_1 = 5$. Vậy $2MF_1 + MF_2 = 2(5) + 3 = 13$." },
+                { id: "conic_p2_2", question: "Cho hypebol $(H): \\frac{x^2}{4} - \\frac{y^2}{16} = 1$. Xét các mệnh đề sau:", items: [
+                    { text: "Điểm $A(3; 0)$ nằm trên hypebol $(H)$.", isTrue: false },
+                    { text: "Hypebol $(H)$ có toạ độ hai tiêu điểm $F_1(-2\\sqrt{5}; 0)$, $F_2(2\\sqrt{5}; 0)$.", isTrue: true },
+                    { text: "Hypebol $(H)$ có tiêu cự bằng $4\\sqrt{5}$.", isTrue: true },
+                    { text: "Hypebol $(H)$ cắt đường thẳng $y=1$ tại hai điểm phân biệt.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Sai. Thế $x=3, y=0$ vào phương trình ta được $\\frac{9}{4} \\ne 1$.<br>b) Đúng. $c^2 = a^2 + b^2 = 4 + 16 = 20 \\Rightarrow c = \\sqrt{20} = 2\\sqrt{5}$.<br>c) Đúng. Tiêu cự $2c = 4\\sqrt{5}$.<br>d) Đúng. Khi $y=1 \\Rightarrow \\frac{x^2}{4} - \\frac{1}{16} = 1 \\Rightarrow \\frac{x^2}{4} = \\frac{17}{16} \\Rightarrow x^2 = \\frac{17}{4} \\Rightarrow x = \\pm \\frac{\\sqrt{17}}{2}$. Có hai giao điểm phân biệt." },
+                { id: "conic_p2_3", question: "Một chiếc đèn có mặt cắt ngang là hình Parabol. Bề rộng mép vành $AB = 40$cm, chiều sâu $h = 30$cm. Chọn gốc tọa độ tại đỉnh parabol, trục $Ox$ đi qua tiêu điểm.", items: [
+                    { text: "Điểm $A$ (nằm trên vành) có tọa độ là $A(40; 30)$.", isTrue: false },
+                    { text: "Bóng đèn đặt tại tiêu điểm $S$ có tọa độ $S(\\frac{10}{3}; 0)$.", isTrue: true },
+                    { text: "Phương trình đường chuẩn $\\Delta$ là $x + \\frac{10}{3} = 0$.", isTrue: true },
+                    { text: "Phương trình chính tắc của Parabol là $y^2 = \\frac{40}{3}x$.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Sai. Chiều sâu là hoành độ $x=30$. Bề rộng $40$ chia đôi nằm trên trục $y$, nên $y=20$. Tọa độ điểm trên vành phải là $A(30; 20)$.<br>b) Đúng. $(P): y^2 = 2px$. Thay $A(30; 20) \\Rightarrow 400 = 2p(30) \\Rightarrow 2p = \\frac{40}{3} \\Rightarrow p = \\frac{20}{3}$. Tiêu điểm $S(\\frac{p}{2}; 0) = (\\frac{10}{3}; 0)$.<br>c) Đúng. Đường chuẩn $\\Delta: x = -\\frac{p}{2} = -\\frac{10}{3} \\Leftrightarrow x + \\frac{10}{3} = 0$.<br>d) Đúng. Phương trình $y^2 = 2px = \\frac{40}{3}x$." },
+                { id: "conic_p2_4", question: "Mặt Trăng chuyển động quanh Trái Đất theo quỹ đạo là đường elip với tâm Trái Đất là một tiêu điểm. Độ dài trục lớn $768800$ km, trục nhỏ $767640$ km.", items: [
+                    { text: "Elip có phương trình chính tắc là $\\frac{x^2}{384400^2} - \\frac{y^2}{383820^2} = 1$.", isTrue: false },
+                    { text: "Elip có tiêu cự xấp xỉ bằng $42216$ km.", isTrue: true },
+                    { text: "Khoảng cách lớn nhất từ tâm Trái Đất đến Mặt Trăng là $405508$ km.", isTrue: true },
+                    { text: "Khoảng cách nhỏ nhất từ tâm Trái Đất đến Mặt Trăng là $363292$ km.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Sai. Quỹ đạo là Elip nên phương trình mang dấu cộng ($+$) chứ không phải dấu trừ ($-$). Trục lớn $2a=768800 \\Rightarrow a=384400$. Trục nhỏ $2b=767640 \\Rightarrow b=383820$.<br>b) Đúng. $c = \\sqrt{a^2 - b^2} = \\sqrt{384400^2 - 383820^2} \\approx 21108$ km. Tiêu cự $2c = 42216$ km.<br>c) Đúng. Khoảng cách lớn nhất bằng $a + c = 384400 + 21108 = 405508$ km.<br>d) Đúng. Khoảng cách nhỏ nhất bằng $a - c = 384400 - 21108 = 363292$ km." },
+                { id: "conic_p2_5", question: "Xét Parabol $(P): y^2 = 12x$. Tính chất nào sau đây đúng?", items: [
+                    { text: "Tâm sai của Parabol luôn bằng 1.", isTrue: true },
+                    { text: "Tiêu điểm của Parabol là $F(6; 0)$.", isTrue: false },
+                    { text: "Đường chuẩn của parabol có phương trình $x + 3 = 0$.", isTrue: true },
+                    { text: "Với mọi điểm $M \\in (P)$, hoành độ $x_M$ luôn không âm ($x_M \\ge 0$).", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. Theo định nghĩa, tâm sai của Parabol luôn quy ước $e=1$ (tỉ số khoảng cách từ 1 điểm đến tiêu điểm và đường chuẩn luôn bằng nhau).<br>b) Sai. Ta có $2p = 12 \\Rightarrow p = 6$. Tiêu điểm $F(\\frac{p}{2}; 0) = F(3; 0)$.<br>c) Đúng. Đường chuẩn $\\Delta: x = -\\frac{p}{2} = -3 \\Leftrightarrow x + 3 = 0$.<br>d) Đúng. Vì $y^2 \\ge 0 \\Rightarrow 12x \\ge 0 \\Rightarrow x \\ge 0$. Parabol nằm hoàn toàn bên phải trục tung." },
+                { id: "conic_p2_6", question: "Cho Elip $(E)$ đi qua $M(2; \\frac{5}{3})$ và có một tiêu điểm là $F(-2; 0)$.", items: [
+                    { text: "Giá trị của $c$ là 2.", isTrue: true },
+                    { text: "Trục lớn của Elip có độ dài bằng 6.", isTrue: true },
+                    { text: "Phương trình chính tắc của $(E)$ là $\\frac{x^2}{9} + \\frac{y^2}{5} = 1$.", isTrue: true },
+                    { text: "Tổng khoảng cách từ điểm $M$ đến hai tiêu điểm bằng 10.", isTrue: false }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. $F(-2; 0) \\Rightarrow c=2$.<br>b) Đúng. Gọi PTCT là $\\frac{x^2}{a^2} + \\frac{y^2}{a^2-4} = 1$. Thay $M(2; \\frac{5}{3}) \\Rightarrow \\frac{4}{a^2} + \\frac{25/9}{a^2-4} = 1$. Giải ra $a^2=9 \\Rightarrow a=3$. Độ dài trục lớn $2a = 6$.<br>c) Đúng. $b^2 = a^2 - c^2 = 9 - 4 = 5$. $(E): \\frac{x^2}{9} + \\frac{y^2}{5} = 1$.<br>d) Sai. Tổng khoảng cách là $MF_1 + MF_2 = 2a = 6$ (không phải 10)." },
+                { id: "conic_p2_7", question: "Về đặc điểm hình học của 3 đường Conic:", items: [
+                    { text: "Elip là tập hợp các điểm được giới hạn trong một hình chữ nhật cơ sở.", isTrue: true },
+                    { text: "Hypebol có hai nhánh đối xứng nhau qua trục ảo.", isTrue: true },
+                    { text: "Parabol có tâm đối xứng là gốc tọa độ $O$.", isTrue: false },
+                    { text: "Trong phương trình chính tắc của Hypebol, luôn phải có $a > b$.", isTrue: false }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. Mọi điểm trên Elip $\\frac{x^2}{a^2} + \\frac{y^2}{b^2} = 1$ đều thỏa mãn $-a \\le x \\le a$ và $-b \\le y \\le b$, tức là bị giới hạn trong hình chữ nhật cơ sở.<br>b) Đúng. Hypebol nhận $Oy$ (trục ảo) làm trục đối xứng chia đường cong thành 2 nhánh hoàn toàn cách biệt.<br>c) Sai. Parabol không có tâm đối xứng, nó chỉ có một trục đối xứng duy nhất là $Ox$.<br>d) Sai. Đối với Hypebol, $c^2 = a^2 + b^2$, không có quy định bắt buộc $a > b$. Có thể $a < b$ hoặc $a = b$ (Hypebol vuông)." },
+                { id: "conic_p2_8", question: "Cho Hypebol $(H): \\frac{x^2}{9} - \\frac{y^2}{16} = 1$. Điểm $M$ thuộc nhánh phải của $(H)$ và có tung độ $y = 4$.", items: [
+                    { text: "Hoành độ của điểm $M$ là $x = 3\\sqrt{2}$.", isTrue: true },
+                    { text: "Khoảng cách $MF_1$ (với $F_1$ là tiêu điểm bên trái) là 13.", isTrue: false },
+                    { text: "Độ dài trục thực bằng 6.", isTrue: true },
+                    { text: "Tiêu cự của Hypebol là 10.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. Thay $y=4 \\Rightarrow \\frac{x^2}{9} - \\frac{16}{16} = 1 \\Rightarrow \\frac{x^2}{9} = 2 \\Rightarrow x^2 = 18$. Vì $M$ thuộc nhánh phải nên $x > 0 \\Rightarrow x = \\sqrt{18} = 3\\sqrt{2}$.<br>b) Sai. $a=3, b=4 \\Rightarrow c=5$. Bán kính qua tiêu $MF_1 = |a + \\frac{c}{a}x| = |3 + \\frac{5}{3} \\cdot 3\\sqrt{2}| = 3 + 5\\sqrt{2} \\approx 10.07 \\ne 13$.<br>c) Đúng. $2a = 2(3) = 6$.<br>d) Đúng. $c = \\sqrt{9+16}=5 \\Rightarrow 2c=10$." },
+                { id: "conic_p2_9", question: "Cho Parabol $(P): y^2 = 8x$. Xét các điểm $A(2; 4)$ và $B(2; -4)$ trên parabol.", items: [
+                    { text: "Đoạn thẳng $AB$ đi qua tiêu điểm của parabol.", isTrue: true },
+                    { text: "Độ dài đoạn $AB$ bằng 8.", isTrue: true },
+                    { text: "Đường chuẩn của parabol cắt đoạn thẳng $AB$.", isTrue: false },
+                    { text: "Khoảng cách từ $A$ đến đường chuẩn bằng 4.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. $2p=8 \\Rightarrow p=4 \\Rightarrow F(2; 0)$. Đoạn $AB$ nối $(2; 4)$ và $(2; -4)$ nằm trên đường thẳng $x=2$, nên đi qua chính xác $F(2; 0)$.<br>b) Đúng. Độ dài $AB = |4 - (-4)| = 8$.<br>c) Sai. Đường chuẩn là $x = -2$. Đoạn $AB$ nằm trên đường $x = 2$ nên không bị cắt.<br>d) Đúng. Khoảng cách từ $A(2; 4)$ đến đường chuẩn $x=-2$ là $d = |x_A - (-2)| = |2 + 2| = 4$." },
+                { id: "conic_p2_10", question: "Trong các định nghĩa về ba đường Conic:", items: [
+                    { text: "Elip là tập hợp các điểm mà tổng khoảng cách đến 2 tiêu điểm là hằng số $2a$.", isTrue: true },
+                    { text: "Parabol là tập hợp các điểm cách đều hai tiêu điểm cố định.", isTrue: false },
+                    { text: "Hypebol gồm hai nhánh không giao nhau.", isTrue: true },
+                    { text: "Giao điểm của Elip và trục nhỏ gọi là đỉnh của Elip.", isTrue: true }
+                ], explanation: "<b>Giải thích chi tiết:</b><br>a) Đúng. Đây là định nghĩa của Elip.<br>b) Sai. Tập hợp điểm cách đều 2 điểm là đường trung trực. Parabol là tập hợp các điểm cách đều 1 điểm và 1 đường thẳng.<br>c) Đúng. Tập hợp điểm $|MF_1 - MF_2| = 2a$ tạo thành hai nhánh đường cong phân biệt.<br>d) Đúng. Bốn giao điểm của Elip với hai trục đối xứng được gọi là bốn đỉnh của Elip." }
+            ],
+            part3: [
+                { id: "conic_p3_1", question: "Cho elip có phương trình chính tắc $\\frac{x^2}{25} + \\frac{y^2}{6} = 1$. Gọi $M$ là điểm thuộc elip nằm phía trên trục hoành, có hoành độ bằng 1. Hai tiêu điểm là $F_1, F_2$. Tính diện tích tam giác $MF_1 F_2$ (làm tròn đến phần chục).", keywords: ["10.5", "10,5"], explanation: "Ta có $a^2=25, b^2=6 \\Rightarrow c^2=19 \\Rightarrow c=\\sqrt{19}$. Tiêu cự $F_1 F_2 = 2\\sqrt{19}$. <br>Điểm $M(1; y) \\in (E) \\Rightarrow \\frac{1}{25} + \\frac{y^2}{6} = 1 \\Rightarrow \\frac{y^2}{6} = \\frac{24}{25} \\Rightarrow y^2 = \\frac{144}{25}$. <br>Do $M$ nằm trên trục hoành $\\Rightarrow y = \\frac{12}{5} = 2.4$. <br>Chiều cao tam giác $MF_1 F_2$ là $|y_M| = 2.4$. <br>Diện tích $S = \\frac{1}{2} \\cdot F_1 F_2 \\cdot h = \\frac{1}{2} \\cdot 2\\sqrt{19} \\cdot 2.4 = 2.4\\sqrt{19} \\approx 10.46$. Làm tròn phần chục là $10.5$." },
+                { id: "conic_p3_2", question: "Một nhà vòm cho máy bay MiG-21 có mặt cắt là nửa elip, chiều rộng nhà 26m, khoảng cách từ đỉnh cao nhất đến nền là 10m. Tính khoảng cách thẳng đứng từ một điểm cách chân vách 3m lên đến mái vòm (làm tròn đến phần chục).", keywords: ["6.4", "6,4"], explanation: "Trục lớn $2a=26 \\Rightarrow a=13$. Bán trục bé (đỉnh vòm) $b=10$. <br>Elip: $\\frac{x^2}{169} + \\frac{y^2}{100} = 1$. <br>Điểm cách chân vách 3m $\\Rightarrow$ khoảng cách tới tâm $O$ là $x = 13 - 3 = 10$. <br>Thay $x=10 \\Rightarrow \\frac{100}{169} + \\frac{y^2}{100} = 1 \\Rightarrow \\frac{y^2}{100} = \\frac{69}{169} \\Rightarrow y = \\frac{10\\sqrt{69}}{13} \\approx 6.389$. <br>Làm tròn: $6.4$ m." },
+                { id: "conic_p3_3", question: "Cho hypebol $\\frac{x^2}{144} - \\frac{y^2}{25} = 1$. Gọi $M$ thuộc hypebol nằm trên trục hoành, hoành độ bằng 15. Tính diện tích tam giác $MF_1 F_2$ (làm tròn đến phần chục).", keywords: ["48.8", "48,8"], explanation: "Ta có $a^2=144, b^2=25 \\Rightarrow c^2 = 169 \\Rightarrow c=13$. Tiêu cự $F_1 F_2 = 26$. <br>$M(15; y) \\in (H) \\Rightarrow \\frac{225}{144} - \\frac{y^2}{25} = 1 \\Rightarrow \\frac{y^2}{25} = \\frac{225}{144} - 1 = \\frac{81}{144} \\Rightarrow y^2 = \\frac{2025}{144} \\Rightarrow y = \\pm \\frac{45}{12} = \\pm 3.75$. <br>Diện tích $S = \\frac{1}{2} \\cdot 26 \\cdot 3.75 = 13 \\cdot 3.75 = 48.75$. Làm tròn: $48.8$." },
+                { id: "conic_p3_4", question: "Thiết bị $F_2$ nhận tín hiệu âm thanh sớm hơn $F_1$ là 4s. Vận tốc âm thanh $343$ m/s. Khoảng cách $F_1 F_2 = 2000$ m. Điểm phát tín hiệu nằm trên hypebol $\\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1$. Tìm $b$ (làm tròn hàng đơn vị).", keywords: ["728"], explanation: "$|MF_1 - MF_2| = v \\cdot \\Delta t = 343 \\cdot 4 = 1372$ m. Do đó $2a = 1372 \\Rightarrow a = 686$. <br>$2c = F_1 F_2 = 2000 \\Rightarrow c = 1000$. <br>$b^2 = c^2 - a^2 = 1000^2 - 686^2 = 1000000 - 470596 = 529404$. <br>$b = \\sqrt{529404} \\approx 727.6$. Làm tròn: $728$." },
+                { id: "conic_p3_5", question: "Cho parabol $y^2 = 4x$. Điểm $M$ thuộc parabol phía trên trục hoành có hoành độ $x=9$. Tính khoảng cách từ $M$ đến đường chuẩn của parabol.", keywords: ["10"], explanation: "$2p=4 \\Rightarrow p=2$. Đường chuẩn $\\Delta: x = -1$. <br>Khoảng cách từ $M(9; y)$ đến đường chuẩn là $d(M, \\Delta) = x_M - (-\\frac{p}{2}) = 9 - (-1) = 10$." },
+                { id: "conic_p3_6", question: "Khúc cua parabol có điểm vào $A$ và ra $B$, $AB=600$m. Đỉnh parabol cách $AB$ khoảng 30m. Phương trình là $y^2 = 2px$. Tìm $p$.", keywords: ["1500"], explanation: "Chọn hệ tọa độ có gốc $O$ tại đỉnh parabol, trục $Ox$ đi qua trung điểm của $AB$. <br>Tọa độ của $B$ là $x = 30$, $y = \\frac{600}{2} = 300$. Vậy $B(30; 300)$. <br>Thay vào $y^2 = 2px \\Rightarrow 300^2 = 2p(30) \\Rightarrow 90000 = 60p \\Rightarrow p = \\frac{90000}{60} = 1500$." },
+                { id: "conic_p3_7", question: "Elip có độ dài trục lớn bằng 26, độ dài trục nhỏ bằng 10. Tiêu cự của elip bằng bao nhiêu?", keywords: ["24"], explanation: "Ta có $2a = 26 \\Rightarrow a = 13$. Trục nhỏ $2b = 10 \\Rightarrow b = 5$. <br>$c^2 = a^2 - b^2 = 169 - 25 = 144 \\Rightarrow c = 12$. <br>Tiêu cự $2c = 24$." },
+                { id: "conic_p3_8", question: "Một Hypebol có phương trình $\\frac{x^2}{m} - \\frac{y^2}{4} = 1$ và có tiêu cự bằng 6. Tính giá trị của $m$.", keywords: ["5"], explanation: "Ta có $a^2 = m$ và $b^2 = 4$. <br>Tiêu cự $2c = 6 \\Rightarrow c = 3 \\Rightarrow c^2 = 9$. <br>Mà $c^2 = a^2 + b^2 \\Rightarrow 9 = m + 4 \\Rightarrow m = 5$." },
+                { id: "conic_p3_9", question: "Parabol $y^2 = ax$ có tiêu điểm $F(3; 0)$. Tìm giá trị của $a$.", keywords: ["12"], explanation: "Tiêu điểm của parabol $y^2 = 2px$ là $F(\\frac{p}{2}; 0)$. <br>Theo đề, $\\frac{p}{2} = 3 \\Rightarrow p = 6$. <br>Phương trình là $y^2 = 2(6)x = 12x$. Vậy $a = 12$." },
+                { id: "conic_p3_10", question: "Diện tích hình chữ nhật cơ sở của Elip $\\frac{x^2}{25} + \\frac{y^2}{16} = 1$ bằng bao nhiêu?", keywords: ["80"], explanation: "Ta có $a^2=25 \\Rightarrow a=5$ và $b^2=16 \\Rightarrow b=4$. <br>Hình chữ nhật cơ sở có kích thước là $2a \\times 2b$. <br>Diện tích $S = (2a) \\cdot (2b) = 10 \\cdot 8 = 80$." }
+            ]
+        };
+
+        let currentSession = [];
+        let currentIndex = 0;
+        let score = 0;
+        let selectedAnswers = null;
+
+        function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+        function initGame() {
+            // Thuật toán Anti-repetition 0%
+            let playedHistory = JSON.parse(localStorage.getItem('played_history_conic_v2') || '[]');
+            const lastRoundIds = JSON.parse(localStorage.getItem('last_round_conic_v2') || '[]');
+            
+            const getFresh = (pool, count) => {
+                let available = pool.filter(q => !playedHistory.includes(q.id) && !lastRoundIds.includes(q.id));
+                
+                if (available.length < count) {
+                    const poolIds = pool.map(p => p.id);
+                    playedHistory = playedHistory.filter(id => !poolIds.includes(id));
+                    available = pool.filter(q => !lastRoundIds.includes(q.id));
+                }
+                
+                let selected = shuffle(available).slice(0, count);
+                playedHistory.push(...selected.map(q => q.id));
+                return selected;
+            };
+
+            const p1 = getFresh(MASTER_POOL.part1, 7);
+            const p2 = getFresh(MASTER_POOL.part2, 5);
+            const p3 = getFresh(MASTER_POOL.part3, 3);
+
+            currentSession = [...p1, ...p2, ...p3];
+            
+            localStorage.setItem('played_history_conic_v2', JSON.stringify(playedHistory));
+            localStorage.setItem('last_round_conic_v2', JSON.stringify(currentSession.map(q => q.id)));
+
+            currentIndex = 0; 
+            score = 0;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('progress-container').classList.remove('hidden');
+            document.getElementById('footer-actions').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const container = document.getElementById('main-content');
+            const data = currentSession[currentIndex];
+            const qNum = currentIndex + 1;
+            selectedAnswers = (currentIndex < 7) ? null : (currentIndex < 12 ? {} : "");
+
+            document.getElementById('status').innerText = `CÂU ${qNum} / 15`;
+            document.getElementById('progress-bar').style.width = `${(qNum / 15) * 100}%`;
+            document.getElementById('check-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('result-btn').classList.add('hidden');
+
+            let html = `<div class="fade-in">
+                <div class="mb-10 flex items-center gap-4">
+                    <span class="bg-amber-500 text-white text-xs font-black px-5 py-2.5 rounded-2xl uppercase tracking-widest shadow-lg shadow-amber-100">PHẦN ${qNum <= 7 ? 'I: TRẮC NGHIỆM' : (qNum <= 12 ? 'II: ĐÚNG/SAI' : 'III: TRẢ LỜI NGẮN')}</span>
+                </div>
+                <div class="text-xl md:text-2xl font-bold text-slate-800 mb-12 leading-relaxed math-render" id="q-text">${data.question}</div>`;
+
+            if (currentIndex < 7) { 
+                html += `<div class="grid gap-6">`;
+                data.options.forEach((opt, i) => {
+                    html += `<button onclick="pickMCQ(${i})" id="mcq-${i}" class="choice-btn group p-7 border-2 border-slate-100 rounded-[2rem] text-left hover:border-amber-400 hover:bg-amber-50 transition-all flex items-center gap-8">
+                        <div class="w-14 h-14 rounded-3xl bg-slate-50 flex items-center justify-center font-black text-slate-400 group-hover:text-amber-600 transition-colors text-2xl">${String.fromCharCode(65+i)}</div>
+                        <div class="text-xl font-semibold text-slate-700 math-render">${opt}</div>
+                    </button>`;
+                });
+                html += `</div>`;
+            } else if (currentIndex < 12) { 
+                html += `<div class="space-y-6">`;
+                data.items.forEach((item, i) => {
+                    html += `<div class="item-row flex flex-col md:flex-row md:items-center justify-between p-7 bg-slate-50 rounded-[2.5rem] border border-slate-100 gap-6 shadow-sm">
+                        <div class="flex items-start gap-4">
+                            <span class="font-black text-amber-500 mt-1 text-lg">${['a)', 'b)', 'c)', 'd)'][i]}</span>
+                            <span class="text-xl text-slate-700 font-bold leading-relaxed math-render">${item.text}</span>
+                        </div>
+                        <div class="flex gap-4 min-w-[260px]">
+                            <button onclick="pickTF(${i}, true)" id="tf-${i}-t" class="flex-1 py-5 rounded-[1.5rem] border-2 border-white bg-white font-black text-lg transition active:scale-90 shadow-sm text-slate-400 hover:text-amber-600">ĐÚNG</button>
+                            <button onclick="pickTF(${i}, false)" id="tf-${i}-f" class="flex-1 py-5 rounded-[1.5rem] border-2 border-white bg-white font-black text-lg transition active:scale-90 shadow-sm text-slate-400 hover:text-amber-600">SAI</button>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`;
+            } else { 
+                html += `<div class="relative max-w-lg mx-auto mt-12">
+                    <input type="text" id="short-ans" class="w-full p-10 border-4 border-slate-100 rounded-[3rem] text-5xl font-black text-center text-amber-600 focus:border-amber-400 outline-none transition shadow-inner" placeholder="Nhập đáp án...">
+                </div>`;
+            }
+
+            html += `<div id="exp-box" class="hidden mt-12 p-10 rounded-[3rem] explanation-box"></div></div>`;
+            container.innerHTML = html;
+            
+            if (window.MathJax) {
+                MathJax.typesetPromise().then(() => {
+                    document.querySelectorAll('.math-render').forEach(el => el.classList.add('ready'));
+                });
+            }
+        }
+
+        function pickMCQ(idx) {
+            selectedAnswers = idx;
+            document.querySelectorAll('[id^="mcq-"]').forEach(b => {
+                b.classList.replace('border-amber-500', 'border-slate-100');
+                b.classList.remove('bg-amber-50');
+            });
+            document.getElementById(`mcq-${idx}`).classList.replace('border-slate-100', 'border-amber-500');
+            document.getElementById(`mcq-${idx}`).classList.add('bg-amber-50');
+        }
+
+        function pickTF(idx, val) {
+            if (typeof selectedAnswers !== 'object') selectedAnswers = {};
+            selectedAnswers[idx] = val;
+            const btnT = document.getElementById(`tf-${idx}-t`), btnF = document.getElementById(`tf-${idx}-f`);
+            btnT.className = `flex-1 py-5 rounded-[1.5rem] border-2 font-black text-lg transition active:scale-90 ${val === true ? 'bg-amber-500 text-white border-amber-500 shadow-md' : 'bg-white border-white text-slate-400'}`;
+            btnF.className = `flex-1 py-5 rounded-[1.5rem] border-2 font-black text-lg transition active:scale-90 ${val === false ? 'bg-amber-500 text-white border-amber-500 shadow-md' : 'bg-white border-white text-slate-400'}`;
+        }
+
+        function processAnswer() {
+            const data = currentSession[currentIndex];
+            let isCorrect = false;
+
+            if (currentIndex < 7) {
+                if (selectedAnswers === null) return alert("Vui lòng chọn đáp án!");
+                isCorrect = (selectedAnswers === data.correct);
+                if (isCorrect) score += 1;
+                document.getElementById(`mcq-${data.correct}`).classList.add('bg-green-50', 'border-green-500');
+                if(!isCorrect) document.getElementById(`mcq-${selectedAnswers}`).classList.add('bg-red-50', 'border-red-500');
+            } else if (currentIndex < 12) {
+                let correctCount = 0;
+                let isFullAnswered = true;
+                for(let i=0; i<4; i++) { if(selectedAnswers[i] === undefined) isFullAnswered = false; }
+                if(!isFullAnswered) return alert("Vui lòng chọn Đúng/Sai cho tất cả các ý!");
+
+                data.items.forEach((item, i) => { if (selectedAnswers[i] === item.isTrue) correctCount++; });
+                const points = [0, 0.1, 0.25, 0.5, 1];
+                score += points[correctCount];
+                isCorrect = (correctCount === 4);
+            } else {
+                const input = document.getElementById('short-ans').value.trim().toLowerCase().replace(',', '.');
+                if(!input) return alert("Vui lòng nhập đáp án!");
+                isCorrect = data.keywords.some(k => input.includes(k.toLowerCase()));
+                if (isCorrect) score += 1;
+            }
+
+            const exp = document.getElementById('exp-box');
+            exp.innerHTML = `<h4 class="text-amber-600 font-extrabold text-2xl mb-6 uppercase tracking-tighter">${isCorrect ? '✨ CHÍNH XÁC!' : '❌ HÃY KIỂM TRA LẠI LỜI GIẢI'}</h4>
+                             <div class="text-slate-700 font-medium leading-loose math-render text-lg" id="exp-text">${data.explanation}</div>`;
+            exp.classList.remove('hidden');
+            document.getElementById('check-btn').classList.add('hidden');
+
+            if (currentIndex === 14) document.getElementById('result-btn').classList.remove('hidden');
+            else document.getElementById('next-btn').classList.remove('hidden');
+            
+            if (window.MathJax) {
+                MathJax.typesetPromise().then(() => {
+                    const el = document.getElementById('exp-text');
+                    if(el) el.classList.add('ready');
+                });
+            }
+        }
+
+        function renderNext() { currentIndex++; renderQuestion(); }
+
+        function finishGame() {
+            const container = document.getElementById('main-content');
+            document.getElementById('footer-actions').classList.add('hidden');
+            document.getElementById('progress-container').classList.add('hidden');
+            
+            const finalScore = ((score / 15) * 10).toFixed(2);
+            let rank = finalScore >= 8.5 ? "XUẤT SẮC" : (finalScore >= 6.5 ? "KHÁ GIỎI" : "CẦN CỐ GẮNG");
+            
+            container.innerHTML = `<div class="text-center py-20 fade-in">
+                <div class="text-[12rem] mb-12 animate-pulse drop-shadow-2xl">🏆</div>
+                <h2 class="text-6xl font-black text-slate-800 mb-6 uppercase tracking-tighter">${rank}</h2>
+                <div class="text-[10rem] leading-none font-black text-amber-500 my-16 tracking-tighter italic">${finalScore}<span class="text-4xl text-slate-300 ml-6 not-italic">/ 10</span></div>
+                <button onclick="location.reload()" class="bg-amber-500 text-white px-24 py-8 rounded-[3rem] font-black text-3xl shadow-xl hover:bg-amber-600 transition active:scale-95 uppercase tracking-wide">LÀM ĐỀ MỚI</button>
+            </div>`;
+        }
+    </script>
+</body>
+</html>
